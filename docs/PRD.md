@@ -341,7 +341,7 @@ interface CalendarProvider {
 | --- | --- | --- |
 | 접근 방식 | Google Calendar API v3 (REST), OAuth 2.0 | EventKit (iOS/macOS 네이티브 프레임워크) |
 | 지원 플랫폼 | 4개 전체 | iOS, macOS만 (Windows/Android는 선택지에서 숨김) |
-| 필요 권한 | `calendar.events` 스코프 (전체 읽기 아님, 이벤트 범위만) | `NSCalendarsWriteOnlyAccessUsageDescription` (iOS 17+ 쓰기 전용) — 중복·충돌 감지가 필요하면 전체 접근 요청 |
+| 필요 권한 | `calendar.events` 스코프 (전체 읽기 아님, 이벤트 범위만) | `NSCalendarsFullAccessUsageDescription` (iOS 17+ 전체 접근) — 중복·충돌 감지에 필요 (2026-12-23 결정) |
 | 토큰 저장 | 리프레시 토큰을 OS 키체인/Keystore/DPAPI에 저장 | 권한만 있으면 됨 |
 | 다중 계정 | 지원 (계정별 캘린더 목록) | 시스템에 등록된 모든 계정 캘린더 자동 노출 |
 | 중복 감지 | `events.list`로 ±15분 범위 조회 후 제목 유사도 비교 | `predicateForEvents(withStart:end:calendars:)` |
@@ -351,7 +351,7 @@ interface CalendarProvider {
 
 **권한 모델 원칙**
 
-- 최소 스코프: Google은 `calendar.events`만, Apple은 iOS 17+에서 가능하면 쓰기 전용 권한 — 중복 감지 기능은 "전체 접근 허용 시에만" 활성
+- 최소 스코프: Google은 `calendar.events`만, Apple은 전체 접근을 요청하고, 사용자가 일정 추가만 허용하면 등록만 제공 — 중복 감지 기능은 "전체 접근 허용 시에만" 활성
 - 온보딩에서 캘린더 연결을 건너뛸 수 있고, 첫 등록 시점에 다시 요청. iOS에서는 EventKit 권한을 본 앱 온보딩에서 미리 받아 공유 확장 안에서 권한 프롬프트가 뜨지 않게 한다
 - iOS 공유 확장과 본 앱은 Google 토큰을 App Group 키체인으로 공유한다 (6절)
 - 토큰 폐기: 설정 > 계정에서 연결 해제 시 로컬 토큰 삭제 + Google 토큰 revoke 호출
@@ -609,7 +609,7 @@ interface CalendarProvider {
 - [ ] 아이콘 방향
 - [ ] LLM 1차 공급자 선정 (Claude Haiku vs GPT-4o-mini vs Gemini Flash — 한국어 평가셋으로 11월 중 비교)
 - [ ] 프록시 백엔드 도입 여부 확정 (API 키 보호 vs 서버 없는 단순함; 권장은 도입)
-- [ ] Apple Calendar 쓰기 전용 권한으로 갈지, 중복 감지를 위해 전체 접근을 요청할지
+- [x] Apple Calendar 권한: 중복 감지를 위해 전체 접근 요청 — 2026-12-23 확정 (`docs/decisions/0006-text-to-eventkit.md`)
 - [ ] 무료 플랜 월 건수 (30건 가정) 와 가격 (3,900원 가정) — 베타 설문으로 검증
 - [ ] 영어 외 추가 언어(일본어) v1.0 포함 여부
 - [ ] 평가셋 수집 방법: 내부 작성 vs 베타 사용자 옵트인 기여 vs 합성 데이터

@@ -1,0 +1,33 @@
+name: c2c_app
+description: "AI Copy To Calendar (C2C) 공통 앱"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  c2c_bridge:
+    path: rust_builder
+  c2c_calendar:
+    path: packages/c2c_calendar
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  flutter_rust_bridge: 2.13.0
+  intl: any
+  material_ui: ^1.1.0
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  integration_test:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  generate: true
+  uses-material-design: true

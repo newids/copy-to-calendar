@@ -1,0 +1,20 @@
+[package]
+name = "c2c_bridge"
+description = "Flutter 앱과 c2c-core를 잇는 얇은 브리지. 로직은 core에 둔다"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+c2c-core.workspace = true
+chrono.workspace = true
+flutter_rust_bridge = "=2.13.0"
+iana-time-zone = "0.1"
+serde_json.workspace = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
