@@ -4,13 +4,14 @@
 //! 붙인다. 초안은 캘린더에 쓰지 않는다 — 등록은 사용자가 카드에서 확인한 뒤에만 한다 (PRD 2절).
 //! 규칙은 ADR 0003.
 
-use chrono::{DateTime, FixedOffset, NaiveDateTime, NaiveTime, TimeDelta, TimeZone};
+use chrono::{DateTime, Datelike, FixedOffset, NaiveDateTime, NaiveTime, TimeDelta, TimeZone};
 use chrono_tz::Tz;
 use thiserror::Error;
 
 use crate::calendar::EventTime;
 use crate::context::ParseContext;
 use crate::holidays::HolidayTable;
+use crate::recurrence::Recurrence;
 use crate::relative::{ResolveError, Resolved, Resolver};
 use crate::schema::{Ambiguity, AmbiguityReason, Event, ExtractionResult};
 
@@ -107,6 +108,7 @@ fn assemble_event(
     } else {
         timed(&start, end.as_ref(), context, &mut ambiguities)?
     };
+    let time = align_to_recurrence(time, event.recurrence.as_deref())?;
 
     Ok(EventDraft {
         title: event.title.clone(),
@@ -178,6 +180,45 @@ fn timed(
         start: localize(tz, start_at)?,
         end: localize(tz, end_at)?,
         time_zone: context.time_zone.clone(),
+    })
+}
+
+/// 매주 반복의 시작일이 반복 요일이 아니면 그 뒤 첫 반복 요일로 옮긴다. 옮기지 않으면 "매주 수"
+/// 일정이 월요일에도 한 번 등록될 수 있다. 읽을 수 없는 규칙은 어댑터가 처리하므로 그대로 둔다.
+fn align_to_recurrence(time: EventTime, rule: Option<&str>) -> Result<EventTime, AssembleError> {
+    let Some(rule) = rule.and_then(|r| r.parse::<Recurrence>().ok()) else {
+        return Ok(time);
+    };
+    let first = match &time {
+        EventTime::AllDay { start, .. } => *start,
+        EventTime::Timed { start, .. } => start.date_naive(),
+    };
+    let shift = (0..7).map(TimeDelta::days).find(|days| {
+        let weekday = (first + *days).weekday();
+        rule.weekdays.iter().any(|d| d.to_chrono() == weekday)
+    });
+    let Some(shift) = shift.filter(|days| !days.is_zero()) else {
+        return Ok(time);
+    };
+    Ok(match time {
+        EventTime::AllDay { start, end } => EventTime::AllDay {
+            start: start + shift,
+            end: end + shift,
+        },
+        EventTime::Timed {
+            start,
+            end,
+            time_zone,
+        } => {
+            let tz: Tz = time_zone
+                .parse()
+                .map_err(|_| AssembleError::TimeZone(time_zone.clone()))?;
+            EventTime::Timed {
+                start: localize(tz, start.naive_local() + shift)?,
+                end: localize(tz, end.naive_local() + shift)?,
+                time_zone,
+            }
+        }
     })
 }
 
