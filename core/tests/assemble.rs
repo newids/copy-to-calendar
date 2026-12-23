@@ -154,6 +154,43 @@ fn ends() {
     assert_eq!(drafts[3].ambiguities[0].alternatives, ["2026-10-22"]);
 }
 
+/// 기존 일정을 업데이트할 때 원문에 없는 종료로 길이를 바꾸지 않으려면 구별해야 한다 (ADR 0007).
+#[test]
+fn marks_ends_that_the_message_did_not_give() {
+    let start = || rel(json!({"day_offset": 1, "hour": 15}));
+    let cases = [
+        (json!({"title": "x", "start": start()}), true),
+        (
+            json!({"title": "x", "start": start(), "end": rel(json!({"hour": 16}))}),
+            false,
+        ),
+        // 읽을 수 없는 종료라 기본 길이를 쓴다
+        (
+            json!({"title": "x", "start": start(), "end": rel(json!({"day_offset": 3}))}),
+            true,
+        ),
+        (
+            json!({"title": "x", "start": rel(json!({"day_offset": 1}))}),
+            true,
+        ),
+        (
+            json!({"title": "x", "start": rel(json!({"day_offset": 1})),
+                   "end": rel(json!({"day_offset": 2}))}),
+            false,
+        ),
+        (
+            json!({"title": "x", "start": rel(json!({"day_offset": 2})),
+                   "end": rel(json!({"day_offset": 1}))}),
+            true,
+        ),
+    ];
+    for (event, is_default) in cases {
+        let drafts = run(json!([event.clone()]));
+        let draft = drafts[0].as_ref().unwrap();
+        assert_eq!(draft.is_end_default, is_default, "{event}");
+    }
+}
+
 #[test]
 fn ambiguities_are_merged() {
     let drafts = run(json!([{

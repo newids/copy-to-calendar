@@ -10,4 +10,5 @@ pub mod holidays;
 pub mod providers;
 pub mod recurrence;
 pub mod relative;
+pub mod schedule;
 pub mod schema;
