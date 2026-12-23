@@ -1,0 +1,29 @@
+PODS:
+  - c2c_bridge (0.0.1):
+    - FlutterMacOS
+  - c2c_calendar (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - FlutterMacOS (1.0.0)
+
+DEPENDENCIES:
+  - c2c_bridge (from `Flutter/ephemeral/.symlinks/plugins/c2c_bridge/macos`)
+  - c2c_calendar (from `Flutter/ephemeral/.symlinks/plugins/c2c_calendar/darwin`)
+  - FlutterMacOS (from `Flutter/ephemeral`)
+
+EXTERNAL SOURCES:
+  c2c_bridge:
+    :path: Flutter/ephemeral/.symlinks/plugins/c2c_bridge/macos
+  c2c_calendar:
+    :path: Flutter/ephemeral/.symlinks/plugins/c2c_calendar/darwin
+  FlutterMacOS:
+    :path: Flutter/ephemeral
+
+SPEC CHECKSUMS:
+  c2c_bridge: eaffebe17d70cf3cc3072ce1048f22990ebe537a
+  c2c_calendar: ce71b2e7ab53c1c2057a7dcf88e2b1b9d79599d3
+  FlutterMacOS: c232990155153907050900a2e175c7773903ba4e
+
+PODFILE CHECKSUM: 1e95c36afbfd1cb6423ceca4de7a8e1b256fb6ac
+
+COCOAPODS: 1.17.0

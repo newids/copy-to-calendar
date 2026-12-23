@@ -4,13 +4,14 @@
 //! 붙인다. 초안은 캘린더에 쓰지 않는다 — 등록은 사용자가 카드에서 확인한 뒤에만 한다 (PRD 2절).
 //! 규칙은 ADR 0003.
 
-use chrono::{DateTime, FixedOffset, NaiveDateTime, NaiveTime, TimeDelta, TimeZone};
+use chrono::{DateTime, Datelike, FixedOffset, NaiveDateTime, NaiveTime, TimeDelta};
 use chrono_tz::Tz;
 use thiserror::Error;
 
-use crate::calendar::EventTime;
+use crate::calendar::{self, EventTime};
 use crate::context::ParseContext;
 use crate::holidays::HolidayTable;
+use crate::recurrence::Recurrence;
 use crate::relative::{ResolveError, Resolved, Resolver};
 use crate::schema::{Ambiguity, AmbiguityReason, Event, ExtractionResult};
 
@@ -20,6 +21,8 @@ pub struct EventDraft {
     /// 없으면 카드에서 입력받는다.
     pub title: Option<String>,
     pub time: EventTime,
+    /// 원문에 쓸 수 있는 종료가 없어 `time`의 종료를 기본값으로 채웠다.
+    pub is_end_default: bool,
     pub location: Option<String>,
     pub attendees: Vec<String>,
     pub recurrence: Option<String>,
@@ -102,15 +105,17 @@ fn assemble_event(
         ambiguities.extend(end.ambiguities.iter().cloned());
     }
 
-    let time = if event.all_day || start.time.is_none() {
+    let (time, is_end_default) = if event.all_day || start.time.is_none() {
         all_day(&start, end.as_ref())
     } else {
         timed(&start, end.as_ref(), context, &mut ambiguities)?
     };
+    let time = align_to_recurrence(time, event.recurrence.as_deref())?;
 
     Ok(EventDraft {
         title: event.title.clone(),
         time,
+        is_end_default,
         location: event.location.clone(),
         attendees: event.attendees.clone(),
         recurrence: event.recurrence.clone(),
@@ -121,39 +126,39 @@ fn assemble_event(
 }
 
 /// 종일 일정. 종료일은 마지막 날(포함)이고, 없거나 시작보다 앞서면 시작일과 같다.
-fn all_day(start: &Resolved, end: Option<&Resolved>) -> EventTime {
-    let end = end
-        .map(|e| e.date)
-        .filter(|d| *d >= start.date)
-        .unwrap_or(start.date);
-    EventTime::AllDay {
+/// 두 번째 값은 [`EventDraft::is_end_default`].
+fn all_day(start: &Resolved, end: Option<&Resolved>) -> (EventTime, bool) {
+    let end = end.map(|e| e.date).filter(|d| *d >= start.date);
+    let time = EventTime::AllDay {
         start: start.date,
-        end,
-    }
+        end: end.unwrap_or(start.date),
+    };
+    (time, end.is_none())
 }
 
+/// 두 번째 값은 [`EventDraft::is_end_default`].
 fn timed(
     start: &Resolved,
     end: Option<&Resolved>,
     context: &ParseContext,
     ambiguities: &mut Vec<Ambiguity>,
-) -> Result<EventTime, AssembleError> {
+) -> Result<(EventTime, bool), AssembleError> {
     let start_at = start
         .date
         .and_time(start.time.expect("종일이 아닌 경우만 호출"));
     let default_end = start_at + TimeDelta::minutes(i64::from(context.defaults.duration_minutes));
 
-    let end_at = match end {
+    let given_end = match end {
         // 종료 시각이 없으면 기본 길이 (PRD 4.2)
-        None => default_end,
+        None => None,
         Some(e) => match e.time.map(|t| e.date.and_time(t)) {
-            Some(at) if at > start_at => at,
+            Some(at) if at > start_at => Some(at),
             // "23:00~01:00"처럼 같은 날짜로 적힌 자정 넘는 종료. 12시간 이내일 때만
             Some(at)
                 if e.date == start.date
                     && at + TimeDelta::days(1) - start_at <= TimeDelta::hours(12) =>
             {
-                at + TimeDelta::days(1)
+                Some(at + TimeDelta::days(1))
             }
             // 시각이 없거나 시작보다 앞서는 종료: 기본 길이로 두고 기간 불명 플래그
             _ => {
@@ -165,28 +170,65 @@ fn timed(
                         e.time.is_some(),
                     )],
                 });
-                default_end
+                None
             }
         },
     };
+    let end_at = given_end.unwrap_or(default_end);
 
     let tz: Tz = context
         .time_zone
         .parse()
         .map_err(|_| AssembleError::TimeZone(context.time_zone.clone()))?;
-    Ok(EventTime::Timed {
+    let time = EventTime::Timed {
         start: localize(tz, start_at)?,
         end: localize(tz, end_at)?,
         time_zone: context.time_zone.clone(),
+    };
+    Ok((time, given_end.is_none()))
+}
+
+/// 매주 반복의 시작일이 반복 요일이 아니면 그 뒤 첫 반복 요일로 옮긴다. 옮기지 않으면 "매주 수"
+/// 일정이 월요일에도 한 번 등록될 수 있다. 읽을 수 없는 규칙은 어댑터가 처리하므로 그대로 둔다.
+fn align_to_recurrence(time: EventTime, rule: Option<&str>) -> Result<EventTime, AssembleError> {
+    let Some(rule) = rule.and_then(|r| r.parse::<Recurrence>().ok()) else {
+        return Ok(time);
+    };
+    let first = match &time {
+        EventTime::AllDay { start, .. } => *start,
+        EventTime::Timed { start, .. } => start.date_naive(),
+    };
+    let shift = (0..7).map(TimeDelta::days).find(|days| {
+        let weekday = (first + *days).weekday();
+        rule.weekdays.iter().any(|d| d.to_chrono() == weekday)
+    });
+    let Some(shift) = shift.filter(|days| !days.is_zero()) else {
+        return Ok(time);
+    };
+    Ok(match time {
+        EventTime::AllDay { start, end } => EventTime::AllDay {
+            start: start + shift,
+            end: end + shift,
+        },
+        EventTime::Timed {
+            start,
+            end,
+            time_zone,
+        } => {
+            let tz: Tz = time_zone
+                .parse()
+                .map_err(|_| AssembleError::TimeZone(time_zone.clone()))?;
+            EventTime::Timed {
+                start: localize(tz, start.naive_local() + shift)?,
+                end: localize(tz, end.naive_local() + shift)?,
+                time_zone,
+            }
+        }
     })
 }
 
-/// 서머타임으로 같은 로컬 시각이 두 번 있으면 이른 쪽을 쓴다.
 fn localize(tz: Tz, local: NaiveDateTime) -> Result<DateTime<FixedOffset>, AssembleError> {
-    tz.from_local_datetime(&local)
-        .earliest()
-        .map(|dt| dt.fixed_offset())
-        .ok_or(AssembleError::NonexistentLocalTime(local))
+    calendar::localize(tz, local).map_err(|_| AssembleError::NonexistentLocalTime(local))
 }
 
 /// 같은 `candidate_group`에 두 건 이상 있으면 각 이벤트에 `multiple_candidates` 플래그와 다른 후보의

@@ -4,7 +4,17 @@
 
 ## 0. 현재 상태
 
-**지금 저장소로는 아이폰 앱을 빌드할 수 없다.** `app/`(Flutter)과 `ios/`(Share Extension)에 README만 있고 프로젝트 파일이 없다. HANDOFF 3절의 0-4 세션(스택 PoC)이 이 프로젝트를 만든다.
+**2026-12-23 기준 본 앱은 iOS·macOS로 빌드된다.** 문구를 넣으면 LLM 서버로 분석하고, 카드에서 확인한 일정을 기본 캘린더에 등록한다. Share Extension은 아직 없다. 결정과 미결은 ADR 0005·0006.
+
+`app/`에서 실행한다.
+
+```bash
+flutter build macos --release
+flutter build ios --simulator --debug
+flutter build ios --release --no-codesign   # 서명 전이라 아이폰에 설치할 수 없다
+```
+
+브리지(`app/rust/src/api/`)를 고치면 `flutter_rust_bridge_codegen generate`(2.13.0) 뒤에 `cargo fmt --all`을 실행한다.
 
 이 문서는 두 부분으로 나뉜다.
 
@@ -16,10 +26,11 @@
 | 구성 요소 | 상태 |
 | --- | --- |
 | `core/` Rust 크레이트 | 있음. iOS 타깃 컴파일 확인 (2.2절) |
-| core의 FFI 경계 (`flutter_rust_bridge`, XCFramework용 C 인터페이스) | 없음 |
-| `app/` Flutter 프로젝트 | 없음 |
+| `flutter_rust_bridge` 브리지 (`app/rust`) | 있음 |
+| 확장용 XCFramework 인터페이스 | 없음 |
+| `app/` Flutter 프로젝트 | 있음. iOS·macOS 빌드 확인 |
 | `ios/` Share Extension 타깃 | 없음 |
-| EventKit 브리지 | 없음 |
+| EventKit 브리지 (`app/packages/c2c_calendar`) | 있음. 전체 접근 권한 |
 | 번들 ID, App Group ID, 최소 iOS 버전 | 미정 |
 
 ## 1. 준비물
@@ -149,7 +160,7 @@ cd app && dart run build_runner build --delete-conflicting-outputs
 2. Bundle Identifier를 `[__]`로 맞춘다
 3. Share Extension 타깃도 같은 Team으로 서명한다. 확장의 번들 ID는 본 앱 번들 ID로 시작해야 한다 (`[__].share` 형태)
 4. 두 타깃 모두에 App Groups(`group.[__]`)와 Keychain Sharing을 추가한다
-5. `Info.plist`에 캘린더 권한 문구를 넣는다. 쓰기 전용(`NSCalendarsWriteOnlyAccessUsageDescription`, iOS 17 이상)으로 갈지 전체 접근으로 갈지는 PRD 13절 미결이다
+5. `Info.plist`에 캘린더 권한 문구를 넣는다. 전체 접근(`NSCalendarsFullAccessUsageDescription`, iOS 17 이상)과 이전 버전용 `NSCalendarsUsageDescription` 두 가지다 (ADR 0006)
 
 비밀값은 Xcode 프로젝트나 커밋에 넣지 않는다 (CLAUDE.md 작업 방식). Google OAuth는 클라이언트 ID만 설정에 두고 `.env.example`의 `GOOGLE_OAUTH_CLIENT_ID` 항목을 따른다.
 
@@ -238,6 +249,20 @@ PRD 8.4는 스토어 배포 자동화에 Fastlane을 쓴다고 적고 있다. �
 - [ ] 번들 ID, 확장 번들 ID, App Group ID
 - [ ] core의 Swift용 FFI 생성 방식과 헤더·XCFramework 출력 경로
 - [ ] 최상위 `ios/`와 `app/ios/`의 관계, 확장 타깃을 두는 위치
-- [ ] 캘린더 권한 범위: 쓰기 전용 vs 전체 접근 (PRD 13절)
+- [x] 캘린더 권한 범위: 전체 접근 (2026-12-23 결정, ADR 0006)
 - [ ] Apple Developer Program 가입 시점
 - [ ] 스택 최종 확정 (PRD 13절). Tauri로 바뀌면 4.2절과 5.1절의 Flutter 명령은 쓰지 않는다
+
+## 10. 첫 빌드 주의
+
+첫 빌드 전에 `rustup target add x86_64-apple-darwin x86_64-apple-ios`를 실행한다. 타깃이 없는 상태에서 iOS와 macOS를 동시에 빌드하면 cargokit이 타깃을 동시에 설치하다 rustup 등록이 꼬일 수 있다 (2026-12-23 발생).
+
+## 11. 문구 → 캘린더 등록 확인
+
+시뮬레이터에서 목 LLM으로 전체 경로를 확인한다. 시뮬레이터 캘린더에 `C2C`로 시작하는 일정 3건이 생긴다.
+
+```bash
+cd app && flutter test integration_test/register_event_test.dart -d <시뮬레이터 ID>
+```
+
+실제 모델로 쓰려면 앱 오른쪽 위 설정에서 서버를 정한다. 아이폰에서는 `localhost` 대신 LLM 서버가 있는 컴퓨터의 LAN 또는 Tailscale 주소를 넣는다.
