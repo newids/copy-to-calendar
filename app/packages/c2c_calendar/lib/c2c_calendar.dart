@@ -62,7 +62,64 @@ class CalendarEvent {
   };
 }
 
-enum CalendarFailureKind { accessDenied, noCalendar, invalidEvent, saveFailed }
+/// 캘린더에 이미 있는 일정. 시각 표기는 [CalendarEvent]와 같다.
+class StoredEvent {
+  const StoredEvent({
+    required this.id,
+    required this.startMs,
+    required this.title,
+    required this.start,
+    required this.end,
+    required this.isAllDay,
+    required this.isRecurring,
+    required this.isEditable,
+    required this.calendarName,
+    required this.isBirthdayCalendar,
+  });
+
+  factory StoredEvent._fromMap(Map<Object?, Object?> map) => StoredEvent(
+    id: map['id']! as String,
+    startMs: map['startMs']! as int,
+    title: map['title']! as String,
+    start: map['start']! as String,
+    end: map['end']! as String,
+    isAllDay: map['allDay']! as bool,
+    isRecurring: map['isRecurring']! as bool,
+    isEditable: map['isEditable']! as bool,
+    calendarName: map['calendarName']! as String,
+    isBirthdayCalendar: map['isBirthdayCalendar']! as bool,
+  );
+
+  final String id;
+
+  /// 회차를 구별하는 시작 시각. 반복 일정은 회차마다 [id]가 같다.
+  final int startMs;
+  final String title;
+  final String start;
+  final String end;
+  final bool isAllDay;
+
+  final bool isRecurring;
+
+  /// 구독 캘린더처럼 읽기만 되는 캘린더의 일정이면 `false`.
+  final bool isEditable;
+
+  final String calendarName;
+
+  /// 연락처로 만들어지는 시스템 생일 캘린더.
+  final bool isBirthdayCalendar;
+
+  /// 같은 일정의 같은 회차인지 비교하는 값.
+  (String, int) get key => (id, startMs);
+}
+
+enum CalendarFailureKind {
+  accessDenied,
+  noCalendar,
+  invalidEvent,
+  eventNotFound,
+  saveFailed,
+}
 
 class CalendarException implements Exception {
   const CalendarException(this.kind, [this.detail]);
@@ -74,22 +131,49 @@ class CalendarException implements Exception {
   String toString() => 'CalendarException(${kind.name}, $detail)';
 }
 
-/// Apple Calendar 등록. iOS·macOS에서만 동작한다.
+/// Apple Calendar 조회·등록. iOS·macOS에서만 동작한다.
 class AppleCalendar {
   const AppleCalendar();
 
   static const _channel = MethodChannel('c2c_calendar');
 
+  /// [event] 시간 근처의 기존 일정. 일정을 읽을 권한이 없으면 `null`.
+  /// [requestAccess]가 `true`일 때만 권한 창을 띄운다.
+  Future<List<StoredEvent>?> findEvents(
+    CalendarEvent event, {
+    required bool requestAccess,
+  }) => _guard(() async {
+    final found = await _channel.invokeListMethod<Map<Object?, Object?>>(
+      'findEvents',
+      {...event._toMap(), 'requestAccess': requestAccess},
+    );
+    return found?.map(StoredEvent._fromMap).toList(growable: false);
+  });
+
   /// 기본 캘린더에 저장한다. 권한이 없으면 먼저 요청한다.
   /// 사용자가 확인한 뒤에만 부른다. 실패하면 [CalendarException]을 던진다.
-  Future<void> createEvent(CalendarEvent event) async {
+  Future<void> createEvent(CalendarEvent event) =>
+      _guard(() => _channel.invokeMethod<void>('createEvent', event._toMap()));
+
+  /// [target]을 [event]의 값으로 바꾼다. [event]에 없는 장소는 그대로 둔다.
+  /// [target]이 반복 일정이면 규칙을 유지하고 그 회차만 바꾼다.
+  /// 사용자가 확인한 뒤에만 부른다. 실패하면 [CalendarException]을 던진다.
+  Future<void> updateEvent(StoredEvent target, CalendarEvent event) => _guard(
+    () => _channel.invokeMethod<void>('updateEvent', {
+      ...event._toMap(),
+      'target': {'id': target.id, 'startMs': target.startMs},
+    }),
+  );
+
+  Future<T> _guard<T>(Future<T> Function() call) async {
     try {
-      await _channel.invokeMethod<void>('createEvent', event._toMap());
+      return await call();
     } on PlatformException catch (e) {
       throw CalendarException(switch (e.code) {
         'access_denied' => CalendarFailureKind.accessDenied,
         'no_calendar' => CalendarFailureKind.noCalendar,
         'invalid_event' => CalendarFailureKind.invalidEvent,
+        'event_not_found' => CalendarFailureKind.eventNotFound,
         _ => CalendarFailureKind.saveFailed,
       }, e.message);
     }

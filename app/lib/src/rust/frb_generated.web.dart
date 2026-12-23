@@ -8,6 +8,7 @@
 
 import 'api/drafts.dart';
 import 'api/extract.dart';
+import 'api/schedule.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -38,6 +39,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LlmConfig dco_decode_box_autoadd_llm_config(dynamic raw);
+
+  @protected
+  ScheduleDraft dco_decode_box_autoadd_schedule_draft(dynamic raw);
 
   @protected
   CardFrequency dco_decode_card_frequency(dynamic raw);
@@ -73,6 +77,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<ScheduleSlot> dco_decode_list_schedule_slot(dynamic raw);
+
+  @protected
   LlmConfig dco_decode_llm_config(dynamic raw);
 
   @protected
@@ -86,6 +93,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  ScheduleDraft dco_decode_schedule_draft(dynamic raw);
+
+  @protected
+  ScheduleFailure dco_decode_schedule_failure(dynamic raw);
+
+  @protected
+  ScheduleMatches dco_decode_schedule_matches(dynamic raw);
+
+  @protected
+  ScheduleSlot dco_decode_schedule_slot(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -109,6 +128,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LlmConfig sse_decode_box_autoadd_llm_config(SseDeserializer deserializer);
+
+  @protected
+  ScheduleDraft sse_decode_box_autoadd_schedule_draft(
+    SseDeserializer deserializer,
+  );
 
   @protected
   CardFrequency sse_decode_card_frequency(SseDeserializer deserializer);
@@ -146,6 +170,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<ScheduleSlot> sse_decode_list_schedule_slot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   LlmConfig sse_decode_llm_config(SseDeserializer deserializer);
 
   @protected
@@ -161,6 +190,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  ScheduleDraft sse_decode_schedule_draft(SseDeserializer deserializer);
+
+  @protected
+  ScheduleFailure sse_decode_schedule_failure(SseDeserializer deserializer);
+
+  @protected
+  ScheduleMatches sse_decode_schedule_matches(SseDeserializer deserializer);
+
+  @protected
+  ScheduleSlot sse_decode_schedule_slot(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -186,6 +227,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_llm_config(
     LlmConfig self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_schedule_draft(
+    ScheduleDraft self,
     SseSerializer serializer,
   );
 
@@ -241,6 +288,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_schedule_slot(
+    List<ScheduleSlot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_llm_config(LlmConfig self, SseSerializer serializer);
 
   @protected
@@ -257,6 +310,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_schedule_draft(ScheduleDraft self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_schedule_failure(
+    ScheduleFailure self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schedule_matches(
+    ScheduleMatches self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schedule_slot(ScheduleSlot self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);

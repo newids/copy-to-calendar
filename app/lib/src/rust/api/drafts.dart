@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `build_drafts`, `to_card_recurrence`, `to_card`
+// These functions are ignored because they are not marked as `pub`: `build_drafts`, `local_range`, `to_card_recurrence`, `to_card`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
 
 enum CardFrequency { daily, weekly, monthly, yearly }
@@ -73,6 +73,9 @@ class DraftCard {
 
   /// 종일이면 마지막 날(포함).
   final String end;
+
+  /// 원문에 쓸 수 있는 종료가 없어 `end`를 기본값으로 채웠다.
+  final bool isEndDefault;
   final bool allDay;
 
   /// `start`·`end`의 IANA 시간대.
@@ -90,6 +93,7 @@ class DraftCard {
     this.title,
     required this.start,
     required this.end,
+    required this.isEndDefault,
     required this.allDay,
     required this.timeZone,
     this.location,
@@ -103,6 +107,7 @@ class DraftCard {
       title.hashCode ^
       start.hashCode ^
       end.hashCode ^
+      isEndDefault.hashCode ^
       allDay.hashCode ^
       timeZone.hashCode ^
       location.hashCode ^
@@ -118,6 +123,7 @@ class DraftCard {
           title == other.title &&
           start == other.start &&
           end == other.end &&
+          isEndDefault == other.isEndDefault &&
           allDay == other.allDay &&
           timeZone == other.timeZone &&
           location == other.location &&

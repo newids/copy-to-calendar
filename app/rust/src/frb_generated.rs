@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -331044668;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 840349327;
 
 // Section: executor
 
@@ -151,6 +151,40 @@ fn wire__crate__api__extract__local_time_zone_impl(
         },
     )
 }
+fn wire__crate__api__schedule__match_schedule_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "match_schedule",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_draft = <crate::api::schedule::ScheduleDraft>::sse_decode(&mut deserializer);
+            let api_existing =
+                <Vec<crate::api::schedule::ScheduleSlot>>::sse_decode(&mut deserializer);
+            let api_time_zone = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, crate::api::schedule::ScheduleFailure>((move || {
+                let output_ok =
+                    crate::api::schedule::match_schedule(api_draft, api_existing, api_time_zone)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 
 // Section: dart2rust
 
@@ -217,6 +251,7 @@ impl SseDecode for crate::api::drafts::DraftCard {
         let mut var_title = <Option<String>>::sse_decode(deserializer);
         let mut var_start = <String>::sse_decode(deserializer);
         let mut var_end = <String>::sse_decode(deserializer);
+        let mut var_isEndDefault = <bool>::sse_decode(deserializer);
         let mut var_allDay = <bool>::sse_decode(deserializer);
         let mut var_timeZone = <String>::sse_decode(deserializer);
         let mut var_location = <Option<String>>::sse_decode(deserializer);
@@ -228,6 +263,7 @@ impl SseDecode for crate::api::drafts::DraftCard {
             title: var_title,
             start: var_start,
             end: var_end,
+            is_end_default: var_isEndDefault,
             all_day: var_allDay,
             time_zone: var_timeZone,
             location: var_location,
@@ -321,6 +357,20 @@ impl SseDecode for Vec<u8> {
     }
 }
 
+impl SseDecode for Vec<crate::api::schedule::ScheduleSlot> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::schedule::ScheduleSlot>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for crate::api::extract::LlmConfig {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -385,6 +435,68 @@ impl SseDecode for Option<i32> {
     }
 }
 
+impl SseDecode for crate::api::schedule::ScheduleDraft {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_start = <String>::sse_decode(deserializer);
+        let mut var_end = <String>::sse_decode(deserializer);
+        let mut var_allDay = <bool>::sse_decode(deserializer);
+        let mut var_isEndDefault = <bool>::sse_decode(deserializer);
+        return crate::api::schedule::ScheduleDraft {
+            title: var_title,
+            start: var_start,
+            end: var_end,
+            all_day: var_allDay,
+            is_end_default: var_isEndDefault,
+        };
+    }
+}
+
+impl SseDecode for crate::api::schedule::ScheduleFailure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_detail = <String>::sse_decode(deserializer);
+        return crate::api::schedule::ScheduleFailure { detail: var_detail };
+    }
+}
+
+impl SseDecode for crate::api::schedule::ScheduleMatches {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_duplicate = <Option<i32>>::sse_decode(deserializer);
+        let mut var_keptEnd = <Option<String>>::sse_decode(deserializer);
+        let mut var_conflicts = <Vec<i32>>::sse_decode(deserializer);
+        return crate::api::schedule::ScheduleMatches {
+            duplicate: var_duplicate,
+            kept_end: var_keptEnd,
+            conflicts: var_conflicts,
+        };
+    }
+}
+
+impl SseDecode for crate::api::schedule::ScheduleSlot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_start = <String>::sse_decode(deserializer);
+        let mut var_end = <String>::sse_decode(deserializer);
+        let mut var_allDay = <bool>::sse_decode(deserializer);
+        let mut var_calendarName = <String>::sse_decode(deserializer);
+        let mut var_isBirthdayCalendar = <bool>::sse_decode(deserializer);
+        let mut var_isReadOnly = <bool>::sse_decode(deserializer);
+        return crate::api::schedule::ScheduleSlot {
+            title: var_title,
+            start: var_start,
+            end: var_end,
+            all_day: var_allDay,
+            calendar_name: var_calendarName,
+            is_birthday_calendar: var_isBirthdayCalendar,
+            is_read_only: var_isReadOnly,
+        };
+    }
+}
+
 impl SseDecode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -421,6 +533,7 @@ fn pde_ffi_dispatcher_sync_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         3 => wire__crate__api__extract__local_time_zone_impl(ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__schedule__match_schedule_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -501,6 +614,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::drafts::DraftCard {
             self.title.into_into_dart().into_dart(),
             self.start.into_into_dart().into_dart(),
             self.end.into_into_dart().into_dart(),
+            self.is_end_default.into_into_dart().into_dart(),
             self.all_day.into_into_dart().into_dart(),
             self.time_zone.into_into_dart().into_dart(),
             self.location.into_into_dart().into_dart(),
@@ -607,6 +721,95 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::extract::LlmKind>
         self
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::schedule::ScheduleDraft {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.title.into_into_dart().into_dart(),
+            self.start.into_into_dart().into_dart(),
+            self.end.into_into_dart().into_dart(),
+            self.all_day.into_into_dart().into_dart(),
+            self.is_end_default.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::schedule::ScheduleDraft
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::schedule::ScheduleDraft>
+    for crate::api::schedule::ScheduleDraft
+{
+    fn into_into_dart(self) -> crate::api::schedule::ScheduleDraft {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::schedule::ScheduleFailure {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [self.detail.into_into_dart().into_dart()].into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::schedule::ScheduleFailure
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::schedule::ScheduleFailure>
+    for crate::api::schedule::ScheduleFailure
+{
+    fn into_into_dart(self) -> crate::api::schedule::ScheduleFailure {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::schedule::ScheduleMatches {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.duplicate.into_into_dart().into_dart(),
+            self.kept_end.into_into_dart().into_dart(),
+            self.conflicts.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::schedule::ScheduleMatches
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::schedule::ScheduleMatches>
+    for crate::api::schedule::ScheduleMatches
+{
+    fn into_into_dart(self) -> crate::api::schedule::ScheduleMatches {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::schedule::ScheduleSlot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.title.into_into_dart().into_dart(),
+            self.start.into_into_dart().into_dart(),
+            self.end.into_into_dart().into_dart(),
+            self.all_day.into_into_dart().into_dart(),
+            self.calendar_name.into_into_dart().into_dart(),
+            self.is_birthday_calendar.into_into_dart().into_dart(),
+            self.is_read_only.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::schedule::ScheduleSlot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::schedule::ScheduleSlot>
+    for crate::api::schedule::ScheduleSlot
+{
+    fn into_into_dart(self) -> crate::api::schedule::ScheduleSlot {
+        self
+    }
+}
 
 impl SseEncode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -664,6 +867,7 @@ impl SseEncode for crate::api::drafts::DraftCard {
         <Option<String>>::sse_encode(self.title, serializer);
         <String>::sse_encode(self.start, serializer);
         <String>::sse_encode(self.end, serializer);
+        <bool>::sse_encode(self.is_end_default, serializer);
         <bool>::sse_encode(self.all_day, serializer);
         <String>::sse_encode(self.time_zone, serializer);
         <Option<String>>::sse_encode(self.location, serializer);
@@ -748,6 +952,16 @@ impl SseEncode for Vec<u8> {
     }
 }
 
+impl SseEncode for Vec<crate::api::schedule::ScheduleSlot> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::schedule::ScheduleSlot>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::extract::LlmConfig {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -802,6 +1016,46 @@ impl SseEncode for Option<i32> {
         if let Some(value) = self {
             <i32>::sse_encode(value, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::schedule::ScheduleDraft {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.title, serializer);
+        <String>::sse_encode(self.start, serializer);
+        <String>::sse_encode(self.end, serializer);
+        <bool>::sse_encode(self.all_day, serializer);
+        <bool>::sse_encode(self.is_end_default, serializer);
+    }
+}
+
+impl SseEncode for crate::api::schedule::ScheduleFailure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.detail, serializer);
+    }
+}
+
+impl SseEncode for crate::api::schedule::ScheduleMatches {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<i32>>::sse_encode(self.duplicate, serializer);
+        <Option<String>>::sse_encode(self.kept_end, serializer);
+        <Vec<i32>>::sse_encode(self.conflicts, serializer);
+    }
+}
+
+impl SseEncode for crate::api::schedule::ScheduleSlot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.title, serializer);
+        <String>::sse_encode(self.start, serializer);
+        <String>::sse_encode(self.end, serializer);
+        <bool>::sse_encode(self.all_day, serializer);
+        <String>::sse_encode(self.calendar_name, serializer);
+        <bool>::sse_encode(self.is_birthday_calendar, serializer);
+        <bool>::sse_encode(self.is_read_only, serializer);
     }
 }
 

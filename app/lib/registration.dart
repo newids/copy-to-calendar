@@ -19,13 +19,17 @@ class RegisteredTimesNotifier extends Notifier<Set<(String, String)>> {
   void add(DraftCard card) => state = {...state, (card.start, card.end)};
 }
 
-/// 카드와 사용자가 확정한 제목으로 등록할 일정을 만든다.
-CalendarEvent toCalendarEvent(DraftCard card, {required String title}) {
+/// 카드와 사용자가 확정한 제목으로 등록할 일정을 만든다. [end]가 있으면 카드의 종료 대신 쓴다.
+CalendarEvent toCalendarEvent(
+  DraftCard card, {
+  required String title,
+  String? end,
+}) {
   final recurrence = card.recurrence;
   return CalendarEvent(
     title: title,
     start: card.start,
-    end: card.end,
+    end: end ?? card.end,
     isAllDay: card.allDay,
     timeZone: card.timeZone,
     location: card.location,

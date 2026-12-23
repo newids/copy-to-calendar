@@ -5,6 +5,7 @@
 
 import 'api/drafts.dart';
 import 'api/extract.dart';
+import 'api/schedule.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -70,7 +71,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -331044668;
+  int get rustContentHash => 840349327;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -92,6 +93,12 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiDraftsInitApp();
 
   String crateApiExtractLocalTimeZone();
+
+  ScheduleMatches crateApiScheduleMatchSchedule({
+    required ScheduleDraft draft,
+    required List<ScheduleSlot> existing,
+    required String timeZone,
+  });
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -190,6 +197,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiExtractLocalTimeZoneConstMeta =>
       const TaskConstMeta(debugName: "local_time_zone", argNames: []);
 
+  @override
+  ScheduleMatches crateApiScheduleMatchSchedule({
+    required ScheduleDraft draft,
+    required List<ScheduleSlot> existing,
+    required String timeZone,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_schedule_draft(draft, serializer);
+          sse_encode_list_schedule_slot(existing, serializer);
+          sse_encode_String(timeZone, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_schedule_matches,
+          decodeErrorData: sse_decode_schedule_failure,
+        ),
+        constMeta: kCrateApiScheduleMatchScheduleConstMeta,
+        argValues: [draft, existing, timeZone],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiScheduleMatchScheduleConstMeta =>
+      const TaskConstMeta(
+        debugName: "match_schedule",
+        argNames: ["draft", "existing", "timeZone"],
+      );
+
   @protected
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -218,6 +257,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LlmConfig dco_decode_box_autoadd_llm_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_llm_config(raw);
+  }
+
+  @protected
+  ScheduleDraft dco_decode_box_autoadd_schedule_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_schedule_draft(raw);
   }
 
   @protected
@@ -256,18 +301,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DraftCard dco_decode_draft_card(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return DraftCard(
       title: dco_decode_opt_String(arr[0]),
       start: dco_decode_String(arr[1]),
       end: dco_decode_String(arr[2]),
-      allDay: dco_decode_bool(arr[3]),
-      timeZone: dco_decode_String(arr[4]),
-      location: dco_decode_opt_String(arr[5]),
-      recurrence: dco_decode_opt_box_autoadd_card_recurrence(arr[6]),
-      isRecurrenceUnsupported: dco_decode_bool(arr[7]),
-      ambiguousFields: dco_decode_list_String(arr[8]),
+      isEndDefault: dco_decode_bool(arr[3]),
+      allDay: dco_decode_bool(arr[4]),
+      timeZone: dco_decode_String(arr[5]),
+      location: dco_decode_opt_String(arr[6]),
+      recurrence: dco_decode_opt_box_autoadd_card_recurrence(arr[7]),
+      isRecurrenceUnsupported: dco_decode_bool(arr[8]),
+      ambiguousFields: dco_decode_list_String(arr[9]),
     );
   }
 
@@ -320,6 +366,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ScheduleSlot> dco_decode_list_schedule_slot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_schedule_slot).toList();
+  }
+
+  @protected
   LlmConfig dco_decode_llm_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -355,6 +407,60 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_32(raw);
+  }
+
+  @protected
+  ScheduleDraft dco_decode_schedule_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ScheduleDraft(
+      title: dco_decode_String(arr[0]),
+      start: dco_decode_String(arr[1]),
+      end: dco_decode_String(arr[2]),
+      allDay: dco_decode_bool(arr[3]),
+      isEndDefault: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  ScheduleFailure dco_decode_schedule_failure(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return ScheduleFailure(detail: dco_decode_String(arr[0]));
+  }
+
+  @protected
+  ScheduleMatches dco_decode_schedule_matches(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ScheduleMatches(
+      duplicate: dco_decode_opt_box_autoadd_i_32(arr[0]),
+      keptEnd: dco_decode_opt_String(arr[1]),
+      conflicts: dco_decode_list_prim_i_32_strict(arr[2]),
+    );
+  }
+
+  @protected
+  ScheduleSlot dco_decode_schedule_slot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return ScheduleSlot(
+      title: dco_decode_String(arr[0]),
+      start: dco_decode_String(arr[1]),
+      end: dco_decode_String(arr[2]),
+      allDay: dco_decode_bool(arr[3]),
+      calendarName: dco_decode_String(arr[4]),
+      isBirthdayCalendar: dco_decode_bool(arr[5]),
+      isReadOnly: dco_decode_bool(arr[6]),
+    );
   }
 
   @protected
@@ -403,6 +509,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ScheduleDraft sse_decode_box_autoadd_schedule_draft(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_schedule_draft(deserializer));
+  }
+
+  @protected
   CardFrequency sse_decode_card_frequency(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -438,6 +552,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_title = sse_decode_opt_String(deserializer);
     var var_start = sse_decode_String(deserializer);
     var var_end = sse_decode_String(deserializer);
+    var var_isEndDefault = sse_decode_bool(deserializer);
     var var_allDay = sse_decode_bool(deserializer);
     var var_timeZone = sse_decode_String(deserializer);
     var var_location = sse_decode_opt_String(deserializer);
@@ -450,6 +565,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       title: var_title,
       start: var_start,
       end: var_end,
+      isEndDefault: var_isEndDefault,
       allDay: var_allDay,
       timeZone: var_timeZone,
       location: var_location,
@@ -521,6 +637,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ScheduleSlot> sse_decode_list_schedule_slot(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ScheduleSlot>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schedule_slot(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   LlmConfig sse_decode_llm_config(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_kind = sse_decode_llm_kind(deserializer);
@@ -578,6 +708,64 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ScheduleDraft sse_decode_schedule_draft(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_title = sse_decode_String(deserializer);
+    var var_start = sse_decode_String(deserializer);
+    var var_end = sse_decode_String(deserializer);
+    var var_allDay = sse_decode_bool(deserializer);
+    var var_isEndDefault = sse_decode_bool(deserializer);
+    return ScheduleDraft(
+      title: var_title,
+      start: var_start,
+      end: var_end,
+      allDay: var_allDay,
+      isEndDefault: var_isEndDefault,
+    );
+  }
+
+  @protected
+  ScheduleFailure sse_decode_schedule_failure(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_detail = sse_decode_String(deserializer);
+    return ScheduleFailure(detail: var_detail);
+  }
+
+  @protected
+  ScheduleMatches sse_decode_schedule_matches(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_duplicate = sse_decode_opt_box_autoadd_i_32(deserializer);
+    var var_keptEnd = sse_decode_opt_String(deserializer);
+    var var_conflicts = sse_decode_list_prim_i_32_strict(deserializer);
+    return ScheduleMatches(
+      duplicate: var_duplicate,
+      keptEnd: var_keptEnd,
+      conflicts: var_conflicts,
+    );
+  }
+
+  @protected
+  ScheduleSlot sse_decode_schedule_slot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_title = sse_decode_String(deserializer);
+    var var_start = sse_decode_String(deserializer);
+    var var_end = sse_decode_String(deserializer);
+    var var_allDay = sse_decode_bool(deserializer);
+    var var_calendarName = sse_decode_String(deserializer);
+    var var_isBirthdayCalendar = sse_decode_bool(deserializer);
+    var var_isReadOnly = sse_decode_bool(deserializer);
+    return ScheduleSlot(
+      title: var_title,
+      start: var_start,
+      end: var_end,
+      allDay: var_allDay,
+      calendarName: var_calendarName,
+      isBirthdayCalendar: var_isBirthdayCalendar,
+      isReadOnly: var_isReadOnly,
+    );
+  }
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8();
@@ -625,6 +813,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_schedule_draft(
+    ScheduleDraft self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_schedule_draft(self, serializer);
+  }
+
+  @protected
   void sse_encode_card_frequency(CardFrequency self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -655,6 +852,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.title, serializer);
     sse_encode_String(self.start, serializer);
     sse_encode_String(self.end, serializer);
+    sse_encode_bool(self.isEndDefault, serializer);
     sse_encode_bool(self.allDay, serializer);
     sse_encode_String(self.timeZone, serializer);
     sse_encode_opt_String(self.location, serializer);
@@ -730,6 +928,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_schedule_slot(
+    List<ScheduleSlot> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schedule_slot(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_llm_config(LlmConfig self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_llm_kind(self.kind, serializer);
@@ -775,6 +985,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (self != null) {
       sse_encode_box_autoadd_i_32(self, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_schedule_draft(ScheduleDraft self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.start, serializer);
+    sse_encode_String(self.end, serializer);
+    sse_encode_bool(self.allDay, serializer);
+    sse_encode_bool(self.isEndDefault, serializer);
+  }
+
+  @protected
+  void sse_encode_schedule_failure(
+    ScheduleFailure self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.detail, serializer);
+  }
+
+  @protected
+  void sse_encode_schedule_matches(
+    ScheduleMatches self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_i_32(self.duplicate, serializer);
+    sse_encode_opt_String(self.keptEnd, serializer);
+    sse_encode_list_prim_i_32_strict(self.conflicts, serializer);
+  }
+
+  @protected
+  void sse_encode_schedule_slot(ScheduleSlot self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.start, serializer);
+    sse_encode_String(self.end, serializer);
+    sse_encode_bool(self.allDay, serializer);
+    sse_encode_String(self.calendarName, serializer);
+    sse_encode_bool(self.isBirthdayCalendar, serializer);
+    sse_encode_bool(self.isReadOnly, serializer);
   }
 
   @protected

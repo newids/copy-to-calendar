@@ -3,22 +3,28 @@ import 'package:c2c_app/src/rust/api/drafts.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-String formatRange(DraftCard card, AppLocalizations l10n) {
-  final start = DateTime.parse(card.start);
-  final end = DateTime.parse(card.end);
+/// [start]와 [end]는 `DraftCard`의 날짜 표기다.
+String formatRange({
+  required String start,
+  required String end,
+  required bool isAllDay,
+  required AppLocalizations l10n,
+}) {
+  final startAt = DateTime.parse(start);
+  final endAt = DateTime.parse(end);
   final day = DateFormat.yMMMEd(l10n.localeName);
   final time = DateFormat.jm(l10n.localeName);
-  final isSameDay = DateUtils.isSameDay(start, end);
-  if (card.allDay) {
+  final isSameDay = DateUtils.isSameDay(startAt, endAt);
+  if (isAllDay) {
     final range = isSameDay
-        ? day.format(start)
-        : '${day.format(start)} ~ ${day.format(end)}';
+        ? day.format(startAt)
+        : '${day.format(startAt)} ~ ${day.format(endAt)}';
     return '$range ${l10n.allDay}';
   }
   final endLabel = isSameDay
-      ? time.format(end)
-      : '${day.format(end)} ${time.format(end)}';
-  return '${day.format(start)} ${time.format(start)} ~ $endLabel';
+      ? time.format(endAt)
+      : '${day.format(endAt)} ${time.format(endAt)}';
+  return '${day.format(startAt)} ${time.format(startAt)} ~ $endLabel';
 }
 
 /// 예: "매주 월, 수 · 총 5회"

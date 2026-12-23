@@ -271,6 +271,90 @@ abstract class AppLocalizations {
   /// **'이 시간에 이미 등록한 일정이 있습니다.'**
   String get alreadyRegistered;
 
+  /// No description provided for @updated.
+  ///
+  /// In ko, this message translates to:
+  /// **'기존 일정을 업데이트했습니다'**
+  String get updated;
+
+  /// No description provided for @dismissed.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록하지 않았습니다'**
+  String get dismissed;
+
+  /// No description provided for @reopen.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 보기'**
+  String get reopen;
+
+  /// No description provided for @conflictTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'겹치는 일정이 있습니다'**
+  String get conflictTitle;
+
+  /// No description provided for @conflictMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'외 {count}건'**
+  String conflictMore(int count);
+
+  /// No description provided for @conflictFirstOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 일정은 첫 회차만 기존 일정과 비교합니다.'**
+  String get conflictFirstOnly;
+
+  /// No description provided for @untitledEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'제목 없음'**
+  String get untitledEvent;
+
+  /// No description provided for @duplicateTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 있는 일정입니다'**
+  String get duplicateTitle;
+
+  /// No description provided for @duplicateUpdateHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'업데이트하면 이 카드의 내용으로 바뀝니다.'**
+  String get duplicateUpdateHint;
+
+  /// No description provided for @duplicateKeepsLength.
+  ///
+  /// In ko, this message translates to:
+  /// **'문구에 종료 시점이 없어 기존 일정의 길이를 유지합니다. 업데이트 후: {range}'**
+  String duplicateKeepsLength(String range);
+
+  /// No description provided for @duplicateUpdateOccurrenceHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 일정입니다. 업데이트하면 이 회차만 카드의 내용으로 바뀌고 반복 규칙은 그대로입니다.'**
+  String get duplicateUpdateOccurrenceHint;
+
+  /// No description provided for @duplicateReadOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'읽기 전용 캘린더의 일정이라 업데이트할 수 없습니다.'**
+  String get duplicateReadOnly;
+
+  /// No description provided for @duplicateUpdate.
+  ///
+  /// In ko, this message translates to:
+  /// **'업데이트'**
+  String get duplicateUpdate;
+
+  /// No description provided for @duplicateCreate.
+  ///
+  /// In ko, this message translates to:
+  /// **'새로 등록'**
+  String get duplicateCreate;
+
   /// No description provided for @calendarAccessDenied.
   ///
   /// In ko, this message translates to:
@@ -288,6 +372,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'일정 내용이 올바르지 않아 등록하지 못했습니다.'**
   String get calendarInvalidEvent;
+
+  /// No description provided for @calendarEventNotFound.
+  ///
+  /// In ko, this message translates to:
+  /// **'기존 일정을 찾지 못했습니다. 그사이 바뀌었거나 삭제된 것 같습니다.'**
+  String get calendarEventNotFound;
 
   /// No description provided for @calendarSaveFailed.
   ///

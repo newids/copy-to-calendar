@@ -141,6 +141,53 @@ class AppLocalizationsKo extends AppLocalizations {
   String get alreadyRegistered => '이 시간에 이미 등록한 일정이 있습니다.';
 
   @override
+  String get updated => '기존 일정을 업데이트했습니다';
+
+  @override
+  String get dismissed => '등록하지 않았습니다';
+
+  @override
+  String get reopen => '다시 보기';
+
+  @override
+  String get conflictTitle => '겹치는 일정이 있습니다';
+
+  @override
+  String conflictMore(int count) {
+    return '외 $count건';
+  }
+
+  @override
+  String get conflictFirstOnly => '반복 일정은 첫 회차만 기존 일정과 비교합니다.';
+
+  @override
+  String get untitledEvent => '제목 없음';
+
+  @override
+  String get duplicateTitle => '이미 있는 일정입니다';
+
+  @override
+  String get duplicateUpdateHint => '업데이트하면 이 카드의 내용으로 바뀝니다.';
+
+  @override
+  String duplicateKeepsLength(String range) {
+    return '문구에 종료 시점이 없어 기존 일정의 길이를 유지합니다. 업데이트 후: $range';
+  }
+
+  @override
+  String get duplicateUpdateOccurrenceHint =>
+      '반복 일정입니다. 업데이트하면 이 회차만 카드의 내용으로 바뀌고 반복 규칙은 그대로입니다.';
+
+  @override
+  String get duplicateReadOnly => '읽기 전용 캘린더의 일정이라 업데이트할 수 없습니다.';
+
+  @override
+  String get duplicateUpdate => '업데이트';
+
+  @override
+  String get duplicateCreate => '새로 등록';
+
+  @override
   String get calendarAccessDenied => '캘린더 권한이 없습니다. 시스템 설정에서 캘린더 접근을 허용해 주세요.';
 
   @override
@@ -148,6 +195,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get calendarInvalidEvent => '일정 내용이 올바르지 않아 등록하지 못했습니다.';
+
+  @override
+  String get calendarEventNotFound => '기존 일정을 찾지 못했습니다. 그사이 바뀌었거나 삭제된 것 같습니다.';
 
   @override
   String get calendarSaveFailed => '캘린더에 저장하지 못했습니다.';

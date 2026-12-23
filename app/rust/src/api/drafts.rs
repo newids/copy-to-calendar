@@ -15,6 +15,8 @@ pub struct DraftCard {
     pub start: String,
     /// 종일이면 마지막 날(포함).
     pub end: String,
+    /// 원문에 쓸 수 있는 종료가 없어 `end`를 기본값으로 채웠다.
+    pub is_end_default: bool,
     pub all_day: bool,
     /// `start`·`end`의 IANA 시간대.
     pub time_zone: String,
@@ -64,15 +66,20 @@ pub(crate) fn build_drafts(extraction: &ExtractionResult, context: &ParseContext
     DraftBuild { cards, errors }
 }
 
-fn to_card(draft: EventDraft, time_zone: &str) -> DraftCard {
-    let (start, end, all_day) = match draft.time {
-        EventTime::AllDay { start, end } => (start.to_string(), end.to_string(), true),
+/// 카드에 쓰는 시작·종료 표기.
+pub(crate) fn local_range(time: &EventTime) -> (String, String) {
+    match time {
+        EventTime::AllDay { start, end } => (start.to_string(), end.to_string()),
         EventTime::Timed { start, end, .. } => (
             start.format("%Y-%m-%dT%H:%M").to_string(),
             end.format("%Y-%m-%dT%H:%M").to_string(),
-            false,
         ),
-    };
+    }
+}
+
+fn to_card(draft: EventDraft, time_zone: &str) -> DraftCard {
+    let (start, end) = local_range(&draft.time);
+    let all_day = matches!(draft.time, EventTime::AllDay { .. });
     let rule = draft.recurrence.filter(|r| !r.trim().is_empty());
     let recurrence = rule
         .as_ref()
@@ -82,6 +89,7 @@ fn to_card(draft: EventDraft, time_zone: &str) -> DraftCard {
         title: draft.title,
         start,
         end,
+        is_end_default: draft.is_end_default,
         all_day,
         time_zone: time_zone.to_string(),
         location: draft.location,
