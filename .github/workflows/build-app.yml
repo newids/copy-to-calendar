@@ -123,14 +123,16 @@ jobs:
           Start-Sleep 15
           $app.Refresh()
           if ($app.HasExited) { throw "앱이 바로 종료됐습니다: $($app.ExitCode)" }
-          "창 제목: $($app.MainWindowTitle)"
+          # 종료한 뒤에는 제목을 읽을 수 없다
+          $title = $app.MainWindowTitle
+          "창 제목: $title"
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
           [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
           $image.Save("$env:RUNNER_TEMP\windows.png")
           Stop-Process $app
-          if ($app.MainWindowTitle -ne "AI Copy To Calendar") { throw "앱 창이 뜨지 않았습니다" }
+          if ($title -ne "AI Copy To Calendar") { throw "앱 창이 뜨지 않았습니다" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
