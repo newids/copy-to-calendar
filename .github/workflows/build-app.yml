@@ -1,0 +1,77 @@
+name: Build app
+
+# 앱을 빌드해 설치 파일을 만든다. release.yml이 부르고, 앱이나 이 파일을 고친 PR에서도 돈다.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "앱 버전 (예: 0.2.0)"
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - "app/**"
+      - "core/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/build-app.yml"
+      - ".github/workflows/release.yml"
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.50.3"
+
+jobs:
+  apple:
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ inputs.version || '0.0.0' }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin, aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+      - run: flutter pub get
+      - name: analyze
+        run: flutter analyze
+      - name: test
+        run: |
+          flutter test
+          (cd packages/c2c_calendar && flutter test)
+
+      - name: build macOS
+        run: flutter build macos --release --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER"
+      - name: package macOS
+        run: |
+          app=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$app"
+          codesign --verify --deep --strict "$app"
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "$app" "dist/C2C-$VERSION-macos.zip"
+
+      # 서명하지 않은 빌드다. 아이폰에 넣으려면 받은 사람이 자기 Apple ID로 서명해야 한다.
+      - name: build iOS (unsigned)
+        run: flutter build ios --release --no-codesign --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER"
+      - name: package iOS
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          (cd build/ipa && zip -qry "../../dist/C2C-$VERSION-ios-unsigned.ipa" Payload)
+
+      - run: ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-apple
+          path: app/dist/*
+          if-no-files-found: error

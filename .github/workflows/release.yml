@@ -20,13 +20,16 @@ env:
   RUSTFLAGS: -D warnings
 
 jobs:
-  release:
+  check:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - name: check tag
+        id: tag
         run: |
           if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "태그는 v0.1.0 형식이어야 합니다: $TAG" >&2
@@ -37,17 +40,42 @@ jobs:
             echo "Cargo.toml 버전(v$cargo_version)과 태그($TAG)가 다릅니다" >&2
             exit 1
           fi
+          app_version=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' app/pubspec.yaml)
+          if [ "v$app_version" != "$TAG" ]; then
+            echo "app/pubspec.yaml 버전(v$app_version)과 태그($TAG)가 다릅니다" >&2
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: test
         run: cargo test --workspace --locked
       - name: eval PRD examples (recorded outputs)
         run: cargo run -p eval --locked -- --set eval/fixtures/prd-examples.jsonl --outputs eval/fixtures/prd-examples.outputs.jsonl --min-accuracy 1.0
+
+  build:
+    needs: check
+    uses: ./.github/workflows/build-app.yml
+    with:
+      version: ${{ needs.check.outputs.version }}
+
+  release:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: ls -lh dist
       - name: create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          args=("$TAG" --title "$TAG" --target "$GITHUB_SHA")
+          args=("$TAG" dist/* --title "$TAG" --target "$GITHUB_SHA")
           # 릴리스 노트는 docs/releases/<태그>.md를 쓰고, 없으면 GitHub가 커밋 목록으로 만든다
           if [ -f "docs/releases/$TAG.md" ]; then
             args+=(--notes-file "docs/releases/$TAG.md")
