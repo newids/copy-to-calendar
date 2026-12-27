@@ -265,6 +265,18 @@ abstract class AppLocalizations {
   /// **'기본 캘린더에 등록했습니다'**
   String get registered;
 
+  /// No description provided for @openInGoogleCalendar.
+  ///
+  /// In ko, this message translates to:
+  /// **'Google Calendar에서 열기'**
+  String get openInGoogleCalendar;
+
+  /// No description provided for @openedInGoogleCalendar.
+  ///
+  /// In ko, this message translates to:
+  /// **'브라우저에서 Google Calendar를 열었습니다. 그 화면에서 저장을 눌러야 등록됩니다.'**
+  String get openedInGoogleCalendar;
+
   /// No description provided for @alreadyRegistered.
   ///
   /// In ko, this message translates to:

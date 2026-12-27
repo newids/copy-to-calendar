@@ -138,6 +138,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get registered => '기본 캘린더에 등록했습니다';
 
   @override
+  String get openInGoogleCalendar => 'Google Calendar에서 열기';
+
+  @override
+  String get openedInGoogleCalendar =>
+      '브라우저에서 Google Calendar를 열었습니다. 그 화면에서 저장을 눌러야 등록됩니다.';
+
+  @override
   String get alreadyRegistered => '이 시간에 이미 등록한 일정이 있습니다.';
 
   @override

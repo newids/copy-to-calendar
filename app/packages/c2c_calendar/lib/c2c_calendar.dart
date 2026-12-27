@@ -131,14 +131,35 @@ class CalendarException implements Exception {
   String toString() => 'CalendarException(${kind.name}, $detail)';
 }
 
+/// 일정을 등록할 곳. 쓰기는 사용자가 확인한 뒤에만 부르고, 실패하면 [CalendarException]을 던진다.
+abstract interface class CalendarBackend {
+  /// `false`면 [createEvent]가 저장하지 않고 작성 화면만 연다. 저장은 사용자가 거기서 한다.
+  bool get savesDirectly;
+
+  /// [event] 시간 근처의 기존 일정. 일정을 읽을 권한이 없으면 `null`.
+  /// [requestAccess]가 `true`일 때만 권한 창을 띄운다.
+  Future<List<StoredEvent>?> findEvents(
+    CalendarEvent event, {
+    required bool requestAccess,
+  });
+
+  Future<void> createEvent(CalendarEvent event);
+
+  /// [target]을 [event]의 값으로 바꾼다. [event]에 없는 장소는 그대로 둔다.
+  /// [target]이 반복 일정이면 규칙을 유지하고 그 회차만 바꾼다.
+  Future<void> updateEvent(StoredEvent target, CalendarEvent event);
+}
+
 /// Apple Calendar 조회·등록. iOS·macOS에서만 동작한다.
-class AppleCalendar {
+class AppleCalendar implements CalendarBackend {
   const AppleCalendar();
 
   static const _channel = MethodChannel('c2c_calendar');
 
-  /// [event] 시간 근처의 기존 일정. 일정을 읽을 권한이 없으면 `null`.
-  /// [requestAccess]가 `true`일 때만 권한 창을 띄운다.
+  @override
+  bool get savesDirectly => true;
+
+  @override
   Future<List<StoredEvent>?> findEvents(
     CalendarEvent event, {
     required bool requestAccess,
@@ -151,13 +172,11 @@ class AppleCalendar {
   });
 
   /// 기본 캘린더에 저장한다. 권한이 없으면 먼저 요청한다.
-  /// 사용자가 확인한 뒤에만 부른다. 실패하면 [CalendarException]을 던진다.
+  @override
   Future<void> createEvent(CalendarEvent event) =>
       _guard(() => _channel.invokeMethod<void>('createEvent', event._toMap()));
 
-  /// [target]을 [event]의 값으로 바꾼다. [event]에 없는 장소는 그대로 둔다.
-  /// [target]이 반복 일정이면 규칙을 유지하고 그 회차만 바꾼다.
-  /// 사용자가 확인한 뒤에만 부른다. 실패하면 [CalendarException]을 던진다.
+  @override
   Future<void> updateEvent(StoredEvent target, CalendarEvent event) => _guard(
     () => _channel.invokeMethod<void>('updateEvent', {
       ...event._toMap(),

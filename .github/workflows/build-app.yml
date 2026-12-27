@@ -75,3 +75,80 @@ jobs:
           name: app-apple
           path: app/dist/*
           if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ inputs.version || '0.0.0' }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - run: flutter pub get
+
+      - name: build
+        run: flutter build windows --release --build-name $env:VERSION --build-number $env:GITHUB_RUN_NUMBER
+      # Visual C++ 런타임이 없는 PC에서도 열리도록 DLL을 같이 넣는다
+      - name: package
+        run: |
+          $release = "build/windows/x64/runner/Release"
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          if (-not $crt) { throw "Visual C++ 런타임을 찾지 못했습니다" }
+          foreach ($dll in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item "$($crt.FullName)\$dll" $release -ErrorAction Stop
+          }
+          New-Item -ItemType Directory -Force dist, build/zip/C2C | Out-Null
+          Copy-Item "$release\*" build/zip/C2C -Recurse
+          Compress-Archive build/zip/C2C "dist/C2C-$env:VERSION-windows-x64.zip"
+          Get-ChildItem build/zip/C2C, dist | Format-Table Name, Length
+
+      # 배포할 zip을 풀어 실제로 창이 뜨는지 본다
+      - name: launch
+        run: |
+          $dir = "$env:RUNNER_TEMP\launch"
+          Expand-Archive "dist/C2C-$env:VERSION-windows-x64.zip" $dir
+          $app = Start-Process "$dir\C2C\c2c_app.exe" -PassThru
+          Start-Sleep 15
+          $app.Refresh()
+          if ($app.HasExited) { throw "앱이 바로 종료됐습니다: $($app.ExitCode)" }
+          # 종료한 뒤에는 제목을 읽을 수 없다
+          $title = $app.MainWindowTitle
+          "창 제목: $title"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $image.Save("$env:RUNNER_TEMP\windows.png")
+          Stop-Process $app
+          if ($title -ne "AI Copy To Calendar") { throw "앱 창이 뜨지 않았습니다" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-windows
+          path: ${{ runner.temp }}/windows.png
+          if-no-files-found: ignore
+
+      - name: test
+        run: flutter test
+      - name: integration test
+        run: |
+          Set-TimeZone -Id "Korea Standard Time"
+          flutter test integration_test/open_google_calendar_test.dart -d windows
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-windows
+          path: app/dist/*
+          if-no-files-found: error

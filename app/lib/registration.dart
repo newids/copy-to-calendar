@@ -1,9 +1,14 @@
+import 'package:c2c_app/google_calendar_link.dart';
 import 'package:c2c_app/src/rust/api/drafts.dart';
 import 'package:c2c_calendar/c2c_calendar.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final calendarProvider = Provider<AppleCalendar>(
-  (ref) => const AppleCalendar(),
+/// EventKit이 없는 Windows에서는 Google Calendar 작성 화면을 연다 (ADR 0008).
+final calendarProvider = Provider<CalendarBackend>(
+  (ref) => defaultTargetPlatform == TargetPlatform.windows
+      ? const GoogleCalendarLink()
+      : const AppleCalendar(),
 );
 
 /// 앱을 켠 뒤 등록한 일정의 시간. 다시 분석해도 중복 등록을 알릴 수 있게 카드 밖에 둔다.
