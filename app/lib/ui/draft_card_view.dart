@@ -10,7 +10,7 @@ import 'package:c2c_calendar/c2c_calendar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _Status { editing, saving, registered, updated, dismissed }
+enum _Status { editing, saving, registered, opened, updated, dismissed }
 
 /// 검토 카드. 등록·업데이트 버튼을 눌러야만 캘린더에 쓴다 (PRD 4.3·4.4, CLAUDE.md 규칙 1).
 class DraftCardView extends ConsumerStatefulWidget {
@@ -109,7 +109,7 @@ class _DraftCardViewState extends ConsumerState<DraftCardView> {
       if (!_check.hasNewsSince(shown)) {
         if (replacing == null) {
           await calendar.createEvent(event);
-          status = _Status.registered;
+          status = calendar.savesDirectly ? _Status.registered : _Status.opened;
         } else {
           final keptEnd = _check.keptEnd;
           await calendar.updateEvent(
@@ -119,7 +119,8 @@ class _DraftCardViewState extends ConsumerState<DraftCardView> {
           _savedEnd = keptEnd;
           status = _Status.updated;
         }
-        registeredTimes.add(widget.card);
+        // 작성 화면만 열었으면 사용자가 저장했는지 알 수 없다
+        if (calendar.savesDirectly) registeredTimes.add(widget.card);
       }
     } on Exception catch (e) {
       error = e;
@@ -212,6 +213,20 @@ class _DraftCardViewState extends ConsumerState<DraftCardView> {
         icon: Icons.check_circle_outline,
         text: l10n.registered,
       ),
+      _Status.opened => Row(
+        children: [
+          Expanded(
+            child: _InfoRow(
+              icon: Icons.open_in_new,
+              text: l10n.openedInGoogleCalendar,
+            ),
+          ),
+          TextButton(
+            onPressed: () => _setDismissed(false),
+            child: Text(l10n.reopen),
+          ),
+        ],
+      ),
       _Status.updated => _InfoRow(
         icon: Icons.check_circle_outline,
         text: l10n.updated,
@@ -246,6 +261,9 @@ class _DraftCardViewState extends ConsumerState<DraftCardView> {
       ),
       _Status.editing || _Status.saving => _RegisterButton(
         title: _title,
+        label: ref.watch(calendarProvider).savesDirectly
+            ? l10n.register
+            : l10n.openInGoogleCalendar,
         isRegistering: _status == _Status.saving,
         onPressed: _save,
       ),
@@ -256,11 +274,13 @@ class _DraftCardViewState extends ConsumerState<DraftCardView> {
 class _RegisterButton extends StatelessWidget {
   const _RegisterButton({
     required this.title,
+    required this.label,
     required this.isRegistering,
     required this.onPressed,
   });
 
   final TextEditingController title;
+  final String label;
   final bool isRegistering;
   final VoidCallback onPressed;
 
@@ -278,7 +298,7 @@ class _RegisterButton extends StatelessWidget {
             if (!hasTitle) Text(l10n.titleRequired),
             FilledButton.tonal(
               onPressed: hasTitle && !isRegistering ? onPressed : null,
-              child: Text(isRegistering ? l10n.registering : l10n.register),
+              child: Text(isRegistering ? l10n.registering : label),
             ),
           ],
         );

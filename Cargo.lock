@@ -149,7 +149,7 @@ checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
 
 [[package]]
 name = "c2c-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -162,7 +162,7 @@ dependencies = [
 
 [[package]]
 name = "c2c_bridge"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "c2c-core",
  "chrono",
@@ -361,7 +361,7 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "eval"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "c2c-core",
  "chrono",

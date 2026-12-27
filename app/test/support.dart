@@ -56,8 +56,11 @@ StoredEvent storedEvent({
 );
 
 /// 쓰기 요청을 기록하고, [respond]로 성공·실패를 정한다.
-class FakeCalendar implements AppleCalendar {
-  FakeCalendar([this.respond]);
+class FakeCalendar implements CalendarBackend {
+  FakeCalendar([this.respond, this.savesDirectly = true]);
+
+  @override
+  final bool savesDirectly;
 
   final Future<void> Function()? respond;
   final created = <CalendarEvent>[];
