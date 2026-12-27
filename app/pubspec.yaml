@@ -1,7 +1,7 @@
 name: c2c_app
 description: "AI Copy To Calendar (C2C) 공통 앱"
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+1
 
 environment:
   sdk: ^3.14.3
